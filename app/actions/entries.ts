@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 
 export async function createEntry(payPeriodId: string, clientId: string, formData: FormData) {
@@ -12,7 +13,7 @@ export async function createEntry(payPeriodId: string, clientId: string, formDat
 
   if (!dateStr || isNaN(riders) || !shift) throw new Error("Invalid entry data");
 
-  await prisma.entry.create({
+  const [_, error] = await tryCatch(prisma.entry.create({
     data: {
       payPeriodId,
       date: new Date(dateStr),
@@ -21,7 +22,9 @@ export async function createEntry(payPeriodId: string, clientId: string, formDat
       extras,
       notes,
     },
-  });
+  }));
+
+  if (error) return "error creating entry";
 
   revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
 }
@@ -38,7 +41,7 @@ export async function updateEntry(
   const extras = parseFloat(formData.get("extras") as string) || 0;
   const notes = (formData.get("notes") as string) || null;
 
-  await prisma.entry.update({
+  const [_, error] = await tryCatch(prisma.entry.update({
     where: { id },
     data: {
       date: new Date(dateStr),
@@ -47,12 +50,15 @@ export async function updateEntry(
       extras,
       notes,
     },
-  });
+  }));
+
+  if (error) return "error updating entry";
 
   revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
 }
 
 export async function deleteEntry(id: string, payPeriodId: string, clientId: string) {
-  await prisma.entry.delete({ where: { id } });
+  const [_, error] = await tryCatch(prisma.entry.delete({ where: { id } }));
+  if (error) return "error deleting entry";
   revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
 }

@@ -1,8 +1,8 @@
 import { getSettings, saveSettings } from "@/app/actions/settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FormSubmitButton } from "@/components/form-submit-button";
 
 export default async function SettingsPage() {
   const settings = await getSettings();
@@ -59,7 +59,7 @@ export default async function SettingsPage() {
                 placeholder="you@example.com"
               />
             </div>
-            <Button type="submit">Save Settings</Button>
+            <FormSubmitButton pendingText="Saving...">Save Settings</FormSubmitButton>
           </form>
         </CardContent>
       </Card>

@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RiderPicker } from "./rider-picker";
 import { createEntry } from "@/app/actions/entries";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 
 const EXTRAS_OPTIONS = Array.from({ length: 21 }, (_, i) => i * 2.5);
 
@@ -131,6 +131,7 @@ export function AddEntryDialog({ payPeriodId, clientId }: AddEntryDialogProps) {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {isPending ? "Saving..." : "Add Entry"}
             </Button>
           </div>

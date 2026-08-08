@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -26,34 +27,41 @@ export async function createPayPeriod(clientId: string, formData: FormData) {
       break;
   }
 
-  const period = await prisma.payPeriod.create({
+  const [period, error] = await tryCatch(prisma.payPeriod.create({
     data: { clientId, startDate, endDate, status: "active" },
-  });
+  }));
+
+  if (error) return "error creating pay period";
 
   revalidatePath(`/clients/${clientId}`);
   redirect(`/clients/${clientId}/pay-periods/${period.id}`);
 }
 
 export async function archivePayPeriod(id: string, clientId: string) {
-  await prisma.payPeriod.update({
+  const [_, error] = await tryCatch(prisma.payPeriod.update({
     where: { id },
     data: { status: "archived" },
-  });
+  }));
+
+  if (error) return "error archiving pay period";
 
   revalidatePath(`/clients/${clientId}`);
 }
 
 export async function activatePayPeriod(id: string, clientId: string) {
-  await prisma.payPeriod.update({
+  const [_, error] = await tryCatch(prisma.payPeriod.update({
     where: { id },
     data: { status: "active" },
-  });
+  }));
+
+  if (error) return "error activating pay period";
 
   revalidatePath(`/clients/${clientId}`);
 }
 
 export async function deletePayPeriod(id: string, clientId: string) {
-  await prisma.payPeriod.delete({ where: { id } });
+  const [_, error] = await tryCatch(prisma.payPeriod.delete({ where: { id } }));
+  if (error) return "error deleting pay period";
   revalidatePath(`/clients/${clientId}`);
   redirect(`/clients/${clientId}`);
 }

@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreVertical, Settings, Trash2 } from "lucide-react";
+import { Loader2, MoreVertical, Settings, Trash2 } from "lucide-react";
 import { deleteClient } from "@/app/actions/clients";
 import Link from "next/link";
 
@@ -22,8 +22,8 @@ export function ClientKebabMenu({ clientId }: ClientKebabMenuProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-8 w-8" />}>
-        <MoreVertical className="h-4 w-4" />
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-8 w-8" disabled={isPending} />}>
+        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem render={<Link href={`/clients/${clientId}/settings`} />}>
@@ -36,7 +36,7 @@ export function ClientKebabMenu({ clientId }: ClientKebabMenuProps) {
           disabled={isPending}
           onClick={() => {
             if (confirm("Delete this client and all their data?")) {
-              startTransition(() => deleteClient(clientId));
+              startTransition(async () => { await deleteClient(clientId); });
             }
           }}
         >

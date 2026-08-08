@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createPayPeriod } from "@/app/actions/pay-periods";
+import { FormSubmitButton } from "@/components/form-submit-button";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -76,7 +77,7 @@ export default async function NewPayPeriodPage({ params }: { params: Promise<{ i
               <Button variant="outline" render={<Link href={`/clients/${id}`} />}>
                 Cancel
               </Button>
-              <Button type="submit">Create Pay Period</Button>
+              <FormSubmitButton pendingText="Creating...">Create Pay Period</FormSubmitButton>
             </div>
           </form>
         </CardContent>

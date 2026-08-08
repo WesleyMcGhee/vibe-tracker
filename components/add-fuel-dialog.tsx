@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createFuelEntry } from "@/app/actions/fuel";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 
 export function AddFuelDialog() {
   const [open, setOpen] = useState(false);
@@ -84,6 +84,7 @@ export function AddFuelDialog() {
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {isPending ? "Saving..." : "Add Entry"}
             </Button>
           </div>

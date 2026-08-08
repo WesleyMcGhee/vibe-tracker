@@ -1,21 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { RateInput } from "@/components/rate-input";
 import { createClient } from "@/app/actions/clients";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 
 export function CreateClientDialog() {
   const [open, setOpen] = useState(false);
   const [rate, setRate] = useState("5");
+  const [isPending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {
     formData.set("rate", rate);
-    return createClient(formData);
+    startTransition(async () => { await createClient(formData); });
   }
 
   return (
@@ -38,7 +39,10 @@ export function CreateClientDialog() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit">Create</Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isPending ? "Creating..." : "Create"}
+            </Button>
           </div>
         </form>
       </DialogContent>

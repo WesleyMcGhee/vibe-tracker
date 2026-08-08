@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 
 export async function createFuelEntry(formData: FormData) {
@@ -11,19 +12,22 @@ export async function createFuelEntry(formData: FormData) {
 
   if (!dateStr || isNaN(gallons) || isNaN(cost)) throw new Error("Invalid fuel entry data");
 
-  await prisma.fuelEntry.create({
+  const [_, error] = await tryCatch(prisma.fuelEntry.create({
     data: {
       date: new Date(dateStr),
       gallons,
       cost,
       notes,
     },
-  });
+  }));
+
+  if (error) return "error creating fuel entry";
 
   revalidatePath("/fuel");
 }
 
 export async function deleteFuelEntry(id: string) {
-  await prisma.fuelEntry.delete({ where: { id } });
+  const [_, error] = await tryCatch(prisma.fuelEntry.delete({ where: { id } }));
+  if (error) return "error deleting fuel entry";
   revalidatePath("/fuel");
 }

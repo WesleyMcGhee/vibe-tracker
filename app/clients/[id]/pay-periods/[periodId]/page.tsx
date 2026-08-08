@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AddEntryDialog } from "@/components/add-entry-dialog";
+import { EditEntryDialog } from "@/components/edit-entry-dialog";
 import { DeleteEntryButton } from "@/components/delete-entry-button";
 import { ExportPdfButton } from "@/components/export-pdf-button";
 import { PayPeriodActions } from "@/components/pay-period-actions";
@@ -122,6 +123,16 @@ export default async function PayPeriodPage({
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="font-semibold text-sm">{fmt(dayTotal)}</span>
+                        <EditEntryDialog
+                          id={entry.id}
+                          payPeriodId={periodId}
+                          clientId={id}
+                          date={entry.date.toISOString()}
+                          riders={entry.riders}
+                          shift={entry.shift}
+                          extras={entry.extras}
+                          notes={entry.notes}
+                        />
                         <DeleteEntryButton id={entry.id} payPeriodId={periodId} clientId={id} />
                       </div>
                     </div>
@@ -166,6 +177,18 @@ export default async function PayPeriodPage({
                           {entry.notes || "—"}
                         </td>
                         <td className="px-4 py-3 text-right font-semibold">{fmt(dayTotal)}</td>
+                        <td className="px-2 py-3">
+                          <EditEntryDialog
+                            id={entry.id}
+                            payPeriodId={periodId}
+                            clientId={id}
+                            date={entry.date.toISOString()}
+                            riders={entry.riders}
+                            shift={entry.shift}
+                            extras={entry.extras}
+                            notes={entry.notes}
+                          />
+                        </td>
                         <td className="px-2 py-3">
                           <DeleteEntryButton id={entry.id} payPeriodId={periodId} clientId={id} />
                         </td>

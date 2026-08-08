@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { RateInput } from "@/components/rate-input";
 import { updateClient, deleteClient } from "@/app/actions/clients";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { use } from "react";
 import { toast } from "sonner";
 
@@ -70,6 +70,7 @@ export default function ClientSettingsPage({ params }: { params: Promise<{ id: s
             </div>
             <RateInput value={rate} onChange={setRate} />
             <Button type="submit" disabled={isPending}>
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {isPending ? "Saving..." : "Save Changes"}
             </Button>
           </form>
@@ -89,10 +90,11 @@ export default function ClientSettingsPage({ params }: { params: Promise<{ id: s
             disabled={isDeleting}
             onClick={() => {
               if (confirm("Delete this client and all data? This cannot be undone.")) {
-                startDelete(() => deleteClient(id));
+                startDelete(async () => { await deleteClient(id); });
               }
             }}
           >
+            {isDeleting && <Loader2 className="h-4 w-4 animate-spin" />}
             {isDeleting ? "Deleting..." : "Delete Client"}
           </Button>
         </CardContent>
