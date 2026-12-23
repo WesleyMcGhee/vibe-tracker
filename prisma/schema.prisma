@@ -52,3 +52,47 @@ model Setting {
   key   String @unique
   value String
 }
+
+model Company {
+  id           String       @id @default(cuid())
+  name         String
+  type         String // "lumber" | "hauling"
+  notes        String?
+  archivedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  lumberLoads  LumberLoad[] @relation("LumberCompanyLoads")
+  haulingLoads LumberLoad[] @relation("HaulingCompanyLoads")
+
+  @@unique([type, name])
+}
+
+model LumberPayPeriod {
+  id        String       @id @default(cuid())
+  label     String
+  startDate DateTime
+  endDate   DateTime
+  status    String       @default("active") // "active" | "closed"
+  createdAt DateTime     @default(now())
+  loads     LumberLoad[]
+}
+
+model LumberLoad {
+  id                String           @id @default(cuid())
+  lumberCompanyId   String
+  lumberCompany     Company          @relation("LumberCompanyLoads", fields: [lumberCompanyId], references: [id], onDelete: Restrict)
+  haulingCompanyId  String?
+  haulingCompany    Company?         @relation("HaulingCompanyLoads", fields: [haulingCompanyId], references: [id], onDelete: Restrict)
+  loadReference     String
+  originCity        String
+  originState       String
+  destinationCity   String
+  destinationState  String
+  shipDate          DateTime
+  status            String // "open" | "assigned" | "completed" | "canceled"
+  payCents          Int
+  lumberPayPeriodId String?
+  lumberPayPeriod   LumberPayPeriod? @relation(fields: [lumberPayPeriodId], references: [id], onDelete: Restrict)
+  notes             String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}

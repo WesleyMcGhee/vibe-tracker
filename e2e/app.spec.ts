@@ -6,6 +6,7 @@ test("the sidebar links to every section", async ({ page }) => {
   for (const [link, heading] of [
     ["Clients", "Clients"],
     ["Fuel", "Fuel Tracking"],
+    ["Companies", "Companies & Pay Periods"],
     ["Settings", "Settings"],
     ["Dashboard", "Dashboard"],
   ]) {
