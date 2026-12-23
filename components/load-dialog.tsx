@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CityInput } from "@/components/city-input";
 import { createLoad, updateLoad } from "@/app/actions/loads";
 import { LOAD_STATUSES, LOAD_STATUS_LABELS, type LoadStatus, parseLoadStatus } from "@/lib/loads";
 import { formatCents } from "@/lib/money";
@@ -178,7 +179,7 @@ function LoadForm({
       <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="originCity">Origin City</Label>
-          <Input id="originCity" name="originCity" defaultValue={load?.originCity} required />
+          <CityInput id="originCity" name="originCity" defaultValue={load?.originCity} onPickState={setOriginState} />
         </div>
         <Picker
           id="originState"
@@ -190,7 +191,7 @@ function LoadForm({
         />
         <div className="space-y-1.5">
           <Label htmlFor="destinationCity">Destination City</Label>
-          <Input id="destinationCity" name="destinationCity" defaultValue={load?.destinationCity} required />
+          <CityInput id="destinationCity" name="destinationCity" defaultValue={load?.destinationCity} onPickState={setDestinationState} />
         </div>
         <Picker
           id="destinationState"

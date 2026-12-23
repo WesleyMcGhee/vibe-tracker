@@ -61,9 +61,9 @@ Files: `app/loads/page.tsx`, `components/load-filters.tsx`, `e2e/loads-filters.s
 ### PR 4: City autocomplete
 Depends on: PR 2. Independent of PR 3.
 Files: `scripts/build-cities.mjs`, generated city data file, `app/api/cities/route.ts`, `components/city-input.tsx`, `components/load-dialog.tsx`, `e2e/cities.spec.ts`.
-- [ ] Script turns the Gazetteer file into city and state pairs. The app makes no outside calls.
-- [ ] Suggestions fill city and state. Unlisted towns can still be typed.
-- [ ] Test: "Bloomf" offers Bloomfield, MO, picking it fills both fields, and an unlisted town saves.
+- [x] Script turns the Gazetteer file into city and state pairs. The app makes no outside calls.
+- [x] Suggestions fill city and state. Unlisted towns can still be typed.
+- [x] Test: "Bloomf" offers Bloomfield, MO, picking it fills both fields, and an unlisted town saves.
 
 ### PR 5: Pay period PDF
 Depends on: PR 3.
