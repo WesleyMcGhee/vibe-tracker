@@ -1,10 +1,20 @@
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/format";
-import { LOAD_STATUS_LABELS, loadTotals, parseLoadStatus } from "@/lib/loads";
+import {
+  hasLoadFilters,
+  LOAD_STATUS_LABELS,
+  loadTotals,
+  type LoadSearchParams,
+  loadWhere,
+  matchesSearch,
+  parseLoadFilters,
+  parseLoadStatus,
+} from "@/lib/loads";
 import { formatCents } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { DeleteLoadButton } from "@/components/delete-load-button";
+import { LoadFilterBar } from "@/components/load-filters";
 import { type CompanyOption, LoadDialog, type PayPeriodOption } from "@/components/load-dialog";
 
 // Render per request, so builds never query these tables.
@@ -24,16 +34,20 @@ function TotalCard({ title, cents, detail }: { title: string; cents: number; det
   );
 }
 
-export default async function LoadsPage() {
-  const [loads, companies, periods] = await Promise.all([
+export default async function LoadsPage({ searchParams }: { searchParams: Promise<LoadSearchParams> }) {
+  const filters = parseLoadFilters(await searchParams);
+  const [candidates, loadCount, companies, periods] = await Promise.all([
     prisma.lumberLoad.findMany({
+      where: loadWhere(filters),
       include: { lumberCompany: true, haulingCompany: true, lumberPayPeriod: true },
       orderBy: [{ shipDate: "desc" }, { createdAt: "desc" }],
     }),
+    prisma.lumberLoad.count(),
     prisma.company.findMany({ orderBy: { name: "asc" } }),
     prisma.lumberPayPeriod.findMany({ orderBy: { startDate: "desc" } }),
   ]);
 
+  const loads = candidates.filter((load) => matchesSearch(load, filters.q));
   const totals = loadTotals(loads);
   const options = (type: string): CompanyOption[] =>
     companies
@@ -104,11 +118,15 @@ export default async function LoadsPage() {
         />
       </div>
 
+      {loadCount > 0 && <LoadFilterBar filters={filters} {...pickers} />}
+
       <Card>
         <CardContent className="p-0">
           {rows.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              No loads yet. Add your first load above.
+              {loadCount > 0 && hasLoadFilters(filters)
+                ? "No loads match these filters."
+                : "No loads yet. Add your first load above."}
             </div>
           ) : (
             <>
