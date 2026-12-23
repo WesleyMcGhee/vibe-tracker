@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,10 +15,6 @@ function isPresetValue(value: string) {
 export function RateInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [mode, setMode] = useState<"preset" | "custom">(isPresetValue(value) ? "preset" : "custom");
 
-  useEffect(() => {
-    setMode(isPresetValue(value) ? "preset" : "custom");
-  }, [value]);
-
   return (
     <div className="space-y-1.5">
       <Label>Rate per Rider</Label>
@@ -29,6 +25,7 @@ export function RateInput({ value, onChange }: { value: string; onChange: (value
           if (v === CUSTOM) {
             setMode("custom");
           } else {
+            setMode("preset");
             onChange(v);
           }
         }}

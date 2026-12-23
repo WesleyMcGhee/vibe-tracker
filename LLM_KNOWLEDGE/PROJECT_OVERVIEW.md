@@ -104,6 +104,7 @@ Invoice formula per entry: `(riders × client.rate) + extras = dayTotal`
 │   ├── delete-fuel-button.tsx   # Calls deleteFuelEntry server action
 │   ├── export-pdf-button.tsx    # Client-side PDF generation (jsPDF)
 │   ├── pay-period-actions.tsx   # Archive/activate/delete a pay period
+│   ├── client-settings-form.tsx # Edit/delete form for the client settings page
 │   ├── rate-input.tsx           # Numeric rate input with $ formatting
 │   ├── rider-picker.tsx         # Numeric picker for rider count
 │   └── ui/                     # shadcn primitives (badge, button, card, dialog, etc.)
@@ -116,6 +117,8 @@ Invoice formula per entry: `(riders × client.rate) + extras = dayTotal`
 ├── prisma/
 │   ├── schema.prisma            # Source of truth for DB schema
 │   └── migrations/              # SQL migration history
+│
+├── e2e/                         # Playwright baseline tests (own local database)
 │
 ├── LLM_KNOWLEDGE/               # Context docs for AI assistants
 ├── CLAUDE.md / AGENTS.md        # AI coding instructions
@@ -130,6 +133,9 @@ Invoice formula per entry: `(riders × client.rate) + extras = dayTotal`
 
 ### Server Actions
 All mutations go through `app/actions/*.ts` files marked `"use server"`. Pages and components call these directly — no API layer needed for mutations. After each mutation, `revalidatePath()` refreshes the relevant cached pages.
+
+### No useEffect
+`useEffect` is banned by lint. Load data in Server Components, derive values during render, and handle user actions in event handlers.
 
 ### Database Access
 Always import Prisma from `@/lib/prisma`, not from the generated path directly:
