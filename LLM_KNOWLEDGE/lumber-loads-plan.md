@@ -54,9 +54,9 @@ Files: `app/actions/loads.ts`, `app/loads/{page,loading}.tsx`, one `load-dialog.
 ### PR 3: Filters and search
 Depends on: PR 2. Independent of PR 4.
 Files: `app/loads/page.tsx`, `components/load-filters.tsx`, `e2e/loads-filters.spec.ts`.
-- [ ] Filter by lumber company, hauler, period and status, and search load or city. State lives in the URL.
-- [ ] Cards total the filtered loads.
-- [ ] Test: each filter changes both rows and totals, and survives a reload.
+- [x] Filter by lumber company, hauler, period and status, and search load or city. State lives in the URL.
+- [x] Cards total the filtered loads.
+- [x] Test: each filter changes both rows and totals, and survives a reload.
 
 ### PR 4: City autocomplete
 Depends on: PR 2. Independent of PR 3.
