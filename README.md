@@ -20,6 +20,18 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Checks
+
+```bash
+npm run lint                      # known errors are listed in LINT_REPORT.md
+npx playwright install chromium   # once per machine
+npm run test:e2e
+```
+
+The tests in `e2e/` cover what the app does today. Run them before and after a change. To record a known bug, use `test.fail`, which alerts you once the bug is fixed.
+
+They build the app and run it on port 3100 against a throwaway database in `e2e/.tmp/`, never the one in `.env`. Stop `npm run dev` first, because both write to `.next`. Run `npm run build` before `npm start` afterwards, because the leftover build contains test data.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
