@@ -46,10 +46,10 @@ Files: `prisma/schema.prisma`, one new migration, `lib/format.ts`, `app/actions/
 ### PR 2: Loads and running totals
 Depends on: PR 1.
 Files: `app/actions/loads.ts`, `app/loads/{page,loading}.tsx`, one `load-dialog.tsx` for add and edit, `delete-load-button.tsx`, `components/nav-sidebar.tsx`, `app/companies/page.tsx`, `e2e/loads.spec.ts`.
-- [ ] Loads table, add/edit/delete, inline company creation. City is a plain text field and state is a picker.
-- [ ] Three total cards: pay period, variable, combined with load count.
-- [ ] Load count and total pay per company on `/companies`.
-- [ ] Test: Bloomfield, MO to Neosho, MO appears as one route. Totals are exact for $0.10 + $0.20, change after an edit, and exclude a canceled load. An assigned load without a hauler is rejected.
+- [x] Loads table, add/edit/delete, inline company creation. City is a plain text field and state is a picker.
+- [x] Three total cards: pay period, variable, combined with load count.
+- [x] Load count and total pay per company on `/companies`.
+- [x] Test: Bloomfield, MO to Neosho, MO appears as one route. Totals are exact for $0.10 + $0.20, change after an edit, and exclude a canceled load. An assigned load without a hauler is rejected.
 
 ### PR 3: Filters and search
 Depends on: PR 2. Independent of PR 4.
