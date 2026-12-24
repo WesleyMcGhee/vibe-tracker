@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatDateRange } from "@/lib/format";
+import { formatCents } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompanyDialog } from "@/components/company-dialog";
@@ -18,7 +19,24 @@ interface Company {
   archivedAt: Date | null;
 }
 
-function CompanyCard({ title, type, companies }: { title: string; type: CompanyType; companies: Company[] }) {
+interface LoadStats {
+  count: number;
+  cents: number;
+}
+
+interface CompanyCardProps {
+  title: string;
+  type: CompanyType;
+  companies: Company[];
+  /** Keyed by company id; canceled loads are already left out. */
+  stats: Map<string, LoadStats>;
+}
+
+function statsLine({ count, cents }: LoadStats = { count: 0, cents: 0 }) {
+  return `${count} ${count === 1 ? "load" : "loads"} · ${formatCents(cents)}`;
+}
+
+function CompanyCard({ title, type, companies, stats }: CompanyCardProps) {
   return (
     <section aria-label={title}>
       <Card>
@@ -38,6 +56,7 @@ function CompanyCard({ title, type, companies }: { title: string; type: CompanyT
                       <span className="truncate">{company.name}</span>
                       {company.archivedAt && <Badge variant="secondary">Archived</Badge>}
                     </p>
+                    <p className="text-xs text-muted-foreground">{statsLine(stats.get(company.id))}</p>
                     {company.notes && (
                       <p className="text-xs text-muted-foreground truncate">{company.notes}</p>
                     )}
@@ -57,10 +76,33 @@ function CompanyCard({ title, type, companies }: { title: string; type: CompanyT
 }
 
 export default async function CompaniesPage() {
-  const [companies, periods] = await Promise.all([
+  const notCanceled = { status: { not: "canceled" } };
+  const [companies, periods, lumberGroups, haulingGroups] = await Promise.all([
     prisma.company.findMany({ orderBy: { name: "asc" } }),
     prisma.lumberPayPeriod.findMany({ orderBy: { startDate: "desc" } }),
+    prisma.lumberLoad.groupBy({
+      by: ["lumberCompanyId"],
+      where: notCanceled,
+      _count: { _all: true },
+      _sum: { payCents: true },
+    }),
+    prisma.lumberLoad.groupBy({
+      by: ["haulingCompanyId"],
+      where: notCanceled,
+      _count: { _all: true },
+      _sum: { payCents: true },
+    }),
   ]);
+
+  const lumberStats = new Map<string, LoadStats>(
+    lumberGroups.map((g) => [g.lumberCompanyId, { count: g._count._all, cents: g._sum.payCents ?? 0 }])
+  );
+  const haulingStats = new Map<string, LoadStats>();
+  for (const g of haulingGroups) {
+    if (g.haulingCompanyId) {
+      haulingStats.set(g.haulingCompanyId, { count: g._count._all, cents: g._sum.payCents ?? 0 });
+    }
+  }
 
   return (
     <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-6">
@@ -69,11 +111,13 @@ export default async function CompaniesPage() {
       <CompanyCard
         title="Lumber Companies"
         type="lumber"
+        stats={lumberStats}
         companies={companies.filter((c) => c.type === "lumber")}
       />
       <CompanyCard
         title="Hauling Companies"
         type="hauling"
+        stats={haulingStats}
         companies={companies.filter((c) => c.type === "hauling")}
       />
 

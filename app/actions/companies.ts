@@ -1,28 +1,12 @@
 "use server";
 
+import { duplicateError } from "@/lib/companies";
+import { text } from "@/lib/form-data";
 import { prisma } from "@/lib/prisma";
 import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 
 export type CompanyType = "lumber" | "hauling";
-
-function text(formData: FormData, key: string) {
-  const value = formData.get(key);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/** SQLite's unique constraint is case-sensitive, so compare names here first. */
-async function duplicateError(type: string, name: string, ownId?: string) {
-  const [companies, error] = await tryCatch(
-    prisma.company.findMany({ where: { type }, select: { id: true, name: true } })
-  );
-  if (error) return "Could not check existing company names.";
-
-  const match = companies.find(
-    (c) => c.id !== ownId && c.name.toLowerCase() === name.toLowerCase()
-  );
-  if (match) return `A ${type} company named "${match.name}" already exists.`;
-}
 
 function revalidate() {
   revalidatePath("/companies");
