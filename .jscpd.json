@@ -1,0 +1,10 @@
+{
+  "path": ["app", "components", "lib", "e2e"],
+  "format": ["typescript", "tsx"],
+  "ignore": ["**/lib/generated/**", "**/components/ui/**", "**/loading.tsx", "**/e2e/.tmp/**"],
+  "minTokens": 110,
+  "minLines": 5,
+  "threshold": 0,
+  "exitCode": 1,
+  "reporters": ["console"]
+}

@@ -14,3 +14,9 @@ export function parseDate(value: string) {
   if (date.getUTCFullYear() < 2000) return null;
   return date;
 }
+
+/** Rejects blank and partly numeric text such as `12abc`, which `parseFloat` accepts. */
+export function parseNumber(value: string) {
+  const number = Number(value);
+  return value === "" || !Number.isFinite(number) ? null : number;
+}

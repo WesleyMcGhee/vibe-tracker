@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type FormEvent, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,9 +15,14 @@ export function CreateClientDialog() {
   const [rate, setRate] = useState("5");
   const [isPending, startTransition] = useTransition();
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     formData.set("rate", rate);
-    startTransition(async () => { await createClient(formData); });
+    startTransition(async () => {
+      const error = await createClient(formData);
+      if (error) toast.error(error);
+    });
   }
 
   return (
@@ -29,7 +35,7 @@ export function CreateClientDialog() {
         <DialogHeader>
           <DialogTitle>Create Client</DialogTitle>
         </DialogHeader>
-        <form action={handleSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="name">Client Name</Label>
             <Input id="name" name="name" placeholder="Acme Corp" required />

@@ -11,13 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CityInput } from "@/components/city-input";
 import { createLoad, updateLoad } from "@/app/actions/loads";
-import { LOAD_STATUSES, LOAD_STATUS_LABELS, type LoadStatus, parseLoadStatus } from "@/lib/loads";
+import { localToday } from "@/lib/format";
+import { LOAD_STATUSES, LOAD_STATUS_LABELS, type LoadStatus, parseLoadStatus, VARIABLE_PERIOD } from "@/lib/loads";
 import { formatCents } from "@/lib/money";
 import { US_STATES } from "@/lib/us-states";
 
 const NEW_COMPANY = "new";
 const NO_COMPANY = "none";
-const VARIABLE_PAY = "variable";
 
 export interface CompanyOption {
   id: string;
@@ -31,7 +31,7 @@ export interface PayPeriodOption {
   closed: boolean;
 }
 
-export interface EditableLoad {
+interface EditableLoad {
   id: string;
   lumberCompanyId: string;
   haulingCompanyId: string | null;
@@ -54,13 +54,6 @@ interface LoadDialogProps {
   payPeriods: PayPeriodOption[];
   /** Present when editing; absent when adding. */
   load?: EditableLoad;
-}
-
-function localToday() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 interface PickerProps {
@@ -117,12 +110,12 @@ function LoadForm({
   const [originState, setOriginState] = useState<string | null>(load?.originState ?? null);
   const [destinationState, setDestinationState] = useState<string | null>(load?.destinationState ?? null);
   const [status, setStatus] = useState<LoadStatus>(parseLoadStatus(load?.status ?? "") ?? "open");
-  const [periodId, setPeriodId] = useState(load?.lumberPayPeriodId ?? VARIABLE_PAY);
+  const [periodId, setPeriodId] = useState(load?.lumberPayPeriodId ?? VARIABLE_PERIOD);
   const [defaultDate] = useState(() => load?.shipDate ?? localToday());
   const [isPending, startTransition] = useTransition();
 
   const periodOptions = [
-    { value: VARIABLE_PAY, label: "Variable pay (no period)" },
+    { value: VARIABLE_PERIOD, label: "Variable pay (no period)" },
     ...payPeriods
       .filter((p) => !p.closed || p.id === load?.lumberPayPeriodId)
       .map((p) => ({ value: p.id, label: p.label })),
@@ -134,7 +127,6 @@ function LoadForm({
     if (next === "open") setHaulingId(null);
   }
 
-  // `onSubmit` instead of `action`, which would clear the fields after a failure.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -146,7 +138,7 @@ function LoadForm({
     formData.set("originState", originState ?? "");
     formData.set("destinationState", destinationState ?? "");
     formData.set("status", status);
-    formData.set("lumberPayPeriodId", periodId === VARIABLE_PAY ? "" : periodId);
+    formData.set("lumberPayPeriodId", periodId === VARIABLE_PERIOD ? "" : periodId);
     startTransition(async () => {
       const error = load ? await updateLoad(load.id, formData) : await createLoad(formData);
       if (error) toast.error(error);
@@ -257,7 +249,7 @@ function LoadForm({
         label="Pay Period"
         placeholder="Pay period"
         value={periodId}
-        onChange={(value) => setPeriodId(value ?? VARIABLE_PAY)}
+        onChange={(value) => setPeriodId(value ?? VARIABLE_PERIOD)}
         options={periodOptions}
       />
 

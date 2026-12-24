@@ -22,7 +22,6 @@ export function CompanyDialog({ type, company }: CompanyDialogProps) {
   const noun = type === "lumber" ? "Lumber Company" : "Hauling Company";
   const title = company ? `Edit ${noun}` : `Add ${noun}`;
 
-  // `onSubmit` instead of `action`, which would clear the fields after a failure.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);

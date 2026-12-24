@@ -1,79 +1,60 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import { FlatCompat } from "@eslint/eslintrc";
+import localRules from "./eslint-rules/index.mjs";
 
 const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
 
-/**
- * Server actions in this repo report failure by returning an error string, so
- * `await deleteEntry(id)` as a bare statement silently drops the failure.
- */
-const noIgnoredActionResult = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      ignored:
-        "'{{name}}' returns an error string on failure, which is discarded here. Check it and show the user, e.g. `const error = await {{name}}(...); if (error) toast.error(error);`",
-    },
+/** Work that has one shared helper. Only the helper's own file, its `home`, may do it by hand. */
+const helperSyntax = [
+  {
+    home: "lib/format.ts",
+    selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+    message:
+      "Use formatDate or formatDateRange from '@/lib/format'. Dates are stored as UTC midnight, so formatting them by hand shows the previous day in US timezones.",
   },
-  create(context) {
-    const actions = new Set();
-    return {
-      ImportDeclaration(node) {
-        if (!node.source.value.startsWith("@/app/actions/")) return;
-        for (const specifier of node.specifiers) actions.add(specifier.local.name);
-      },
-      "ExpressionStatement CallExpression"(node) {
-        if (node.callee.type !== "Identifier" || !actions.has(node.callee.name)) return;
-        let parent = node.parent;
-        while (parent.type === "AwaitExpression" || parent.type === "UnaryExpression") {
-          parent = parent.parent;
-        }
-        if (parent.type !== "ExpressionStatement") return;
-        context.report({ node, messageId: "ignored", data: { name: node.callee.name } });
-      },
-    };
+  {
+    home: "lib/format.ts",
+    selector: ":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+    message: "Use formatDate or formatDateRange from '@/lib/format', which format in UTC.",
   },
-};
-
-/** Covers `import { useEffect }`, `React.useEffect` and `const { useEffect } = React`. */
-const noUseEffect = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      banned:
-        "useEffect is banned in this repo. Load data in a Server Component, derive values during render, and respond to user actions in event handlers.",
-    },
+  {
+    home: "lib/money.ts",
+    selector:
+      ":matches(CallExpression[callee.property.name='toLocaleString'], :matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name='NumberFormat'])",
+    message:
+      "Use formatMoney (dollars) or formatCents (cents) from '@/lib/money'. For a plain count, disable this line and say so.",
   },
-  create(context) {
-    const report = (node) => context.report({ node, messageId: "banned" });
-    return {
-      "ImportSpecifier[imported.name='useEffect']": report,
-      "MemberExpression[property.name='useEffect']": report,
-      "ObjectPattern > Property[key.name='useEffect']": report,
-    };
+  {
+    home: "lib/money.ts",
+    selector:
+      ":matches(TemplateElement[tail=false][value.raw=/\\$$/], JSXText[value=/\\$$/] + JSXExpressionContainer, BinaryExpression[operator='+'] > Literal.left[value=/\\$$/])",
+    message:
+      "A raw number after a dollar sign prints like $12.299999999999999. Use formatMoney (dollars) or formatCents (cents) from '@/lib/money'.",
   },
-};
+  {
+    home: "lib/invoice.ts",
+    selector:
+      "BinaryExpression[operator='*'] > :matches(MemberExpression[property.name='riders'], Identifier[name='riders'])",
+    message: "Use riderTotal, entryTotal or periodTotals from '@/lib/invoice', so every page and the PDF agree. If this is not about money, disable this line and say so.",
+  },
+];
 
 const restrictedSyntax = [
   {
     selector:
-      "CallExpression[callee.property.name='toLocaleDateString']:not(:has(Property[key.name='timeZone']))",
+      "MemberExpression[object.callee.property.name='toISOString'][object.callee.object.type='NewExpression'][object.callee.object.arguments.length=0]",
     message:
-      "Dates are stored as UTC midnight, so this shows the previous day in US timezones. Pass { timeZone: 'UTC' }.",
+      "This is today's date in UTC, which is already tomorrow during the evening in US timezones. Use localToday from '@/lib/format' in the browser.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='form'] > JSXAttribute[name.name='action']",
+    message:
+      "`action` clears the fields after a failed save and drops the returned error. Use onSubmit and toast.error, as components/company-dialog.tsx does.",
   },
   {
     selector:
-      "CallExpression[callee.property.name='split'][callee.object.callee.property.name='toISOString'][callee.object.callee.object.type='NewExpression'][callee.object.callee.object.arguments.length=0]",
-    message:
-      "This is today's date in UTC, which is already tomorrow during the evening in US timezones. Build the default from the user's local date.",
-  },
-  {
-    selector:
-      "TSAsExpression[expression.callee.object.name='formData'][expression.callee.property.name='get']",
-    message:
-      "FormData.get() returns string | File | null, and this cast hides that. Validate the value instead.",
+      ":matches(CatchClause:not([param]), CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[params.length=0])",
+    message: "This hides the failure. Catch the error and log it with console.error, or use tryCatch from '@/lib/utils/tryCatch'.",
   },
   {
     // `globalThis as unknown as {...}` is the standard Prisma singleton pattern.
@@ -88,6 +69,10 @@ const restrictedSyntax = [
   },
 ];
 
+const IF_ERROR = "IfStatement[test.name=/error$/i]";
+const RETURNS_NOTHING =
+  ":matches(:not([argument]), [argument.type='Identifier'][argument.name='undefined'], [argument.raw='null'], [argument.type='ObjectExpression'][argument.properties.length=0])";
+
 const serverActionSyntax = [
   {
     selector: "ThrowStatement",
@@ -95,10 +80,30 @@ const serverActionSyntax = [
       "Return an error string like the other failure paths. A thrown error replaces the page with an error screen, and Next.js hides its message in production.",
   },
   {
-    selector: "IfStatement[test.name='error'] > ReturnStatement:not([argument])",
+    selector:
+      `${IF_ERROR} > ReturnStatement.consequent${RETURNS_NOTHING}, ${IF_ERROR} > BlockStatement.consequent > ReturnStatement${RETURNS_NOTHING}`,
     message: "This swallows the failure. Return an error string so the caller can show it.",
   },
+  {
+    selector:
+      "ExportNamedDeclaration > FunctionDeclaration:not([returnType]), ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression:not([returnType])",
+    message: "Declare the return type, `Promise<string | undefined>`, so callers can see that the action can fail.",
+  },
+  {
+    selector: "NewExpression[callee.name='Date'][arguments.length>0]",
+    message: "Use parseDate from '@/lib/form-data'. new Date(text) accepts impossible days and mistyped years.",
+  },
 ];
+
+/** The ban list for one file: everything except the helpers that live there. */
+function syntaxBan(home, extra = []) {
+  const helpers = helperSyntax
+    .filter((ban) => ban.home !== home)
+    .map(({ selector, message }) => ({ selector, message }));
+  return ["error", ...helpers, ...restrictedSyntax, ...extra];
+}
+
+const helperHomes = [...new Set(helperSyntax.map((ban) => ban.home))];
 
 const eslintConfig = defineConfig([
   ...compat.extends("eslint-config-next/core-web-vitals"),
@@ -106,14 +111,7 @@ const eslintConfig = defineConfig([
 
   {
     files: ["**/*.{js,mjs,ts,tsx}"],
-    plugins: {
-      local: {
-        rules: {
-          "no-ignored-action-result": noIgnoredActionResult,
-          "no-use-effect": noUseEffect,
-        },
-      },
-    },
+    plugins: { local: { rules: localRules } },
     rules: {
       eqeqeq: "error",
       "no-var": "error",
@@ -124,8 +122,15 @@ const eslintConfig = defineConfig([
         "error",
         { name: "isNaN", message: "Use Number.isNaN, which doesn't coerce its argument." },
         { name: "isFinite", message: "Use Number.isFinite, which doesn't coerce its argument." },
+        { name: "parseFloat", message: "Use parseNumber from '@/lib/form-data'. parseFloat reads '12abc' as 12." },
+        { name: "parseInt", message: "Use parseNumber from '@/lib/form-data'. parseInt reads '12abc' as 12." },
       ],
-      "no-restricted-syntax": ["error", ...restrictedSyntax],
+      "no-restricted-properties": [
+        "error",
+        { object: "Number", property: "parseFloat", message: "Use parseNumber from '@/lib/form-data'." },
+        { object: "Number", property: "parseInt", message: "Use parseNumber from '@/lib/form-data'." },
+      ],
+      "no-restricted-syntax": syntaxBan(),
       "local/no-ignored-action-result": "error",
       "local/no-use-effect": "error",
       "react-hooks/exhaustive-deps": "error",
@@ -148,6 +153,8 @@ const eslintConfig = defineConfig([
         "error",
         { argsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" },
       ],
+      "local/no-raw-form-data": "error",
+      "local/no-redundant-date": "error",
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/no-unsafe-argument": "error",
@@ -192,10 +199,13 @@ const eslintConfig = defineConfig([
 
   {
     files: ["app/actions/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": ["error", ...restrictedSyntax, ...serverActionSyntax],
-    },
+    rules: { "no-restricted-syntax": syntaxBan(undefined, serverActionSyntax) },
   },
+
+  ...helperHomes.map((home) => ({
+    files: [home],
+    rules: { "no-restricted-syntax": syntaxBan(home) },
+  })),
 
   {
     // Skeletons repeat static placeholders with `[...Array(n)].map((_, i) => ...)`,
@@ -214,6 +224,11 @@ const eslintConfig = defineConfig([
   },
 
   {
+    files: ["lib/form-data.ts"],
+    rules: { "local/no-raw-form-data": "off" },
+  },
+
+  {
     files: ["lib/prisma.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   },
@@ -224,6 +239,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "lib/generated/**",
+    "e2e/.tmp/**",
   ]),
 ]);
 

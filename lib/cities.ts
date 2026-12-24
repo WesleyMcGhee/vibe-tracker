@@ -1,18 +1,9 @@
 import cities from "@/lib/data/cities.json";
+import { normalize } from "@/lib/normalize";
 
 export interface CityMatch {
   city: string;
   state: string;
-}
-
-/** Ignores case, accents, periods and extra spaces. */
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f.]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
 }
 
 const index = Object.entries(cities).flatMap(([state, names]) =>

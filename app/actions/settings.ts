@@ -1,37 +1,18 @@
 "use server";
 
+import { text } from "@/lib/form-data";
 import { prisma } from "@/lib/prisma";
+import { SETTING_KEYS } from "@/lib/settings";
 import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 
-export async function upsertSetting(key: string, value: string) {
-  const [_, error] = await tryCatch(prisma.setting.upsert({
-    where: { key },
-    update: { value },
-    create: { key, value },
-  }));
-
-  if (error) return "error saving setting";
+export async function saveSettings(formData: FormData): Promise<string | undefined> {
+  const saves = SETTING_KEYS.map((key) => {
+    const value = text(formData, key);
+    return prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  });
+  const [_, error] = await tryCatch(prisma.$transaction(saves));
+  if (error) return "Could not save the settings.";
 
   revalidatePath("/settings");
-}
-
-export async function saveSettings(formData: FormData) {
-  const keys = ["businessName", "businessAddress", "businessPhone", "businessEmail"];
-  for (const key of keys) {
-    const value = (formData.get(key) as string) ?? "";
-    const [_, error] = await tryCatch(prisma.setting.upsert({
-      where: { key },
-      update: { value },
-      create: { key, value },
-    }));
-    if (error) return;
-  }
-  revalidatePath("/settings");
-}
-
-export async function getSettings(): Promise<Record<string, string>> {
-  const [settings, error] = await tryCatch(prisma.setting.findMany());
-  if (error) return {};
-  return Object.fromEntries(settings.map((s: { key: string; value: string }) => [s.key, s.value]));
 }

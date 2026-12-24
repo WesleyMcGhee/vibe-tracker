@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,14 +16,25 @@ import Link from "next/link";
 
 interface ClientKebabMenuProps {
   clientId: string;
+  clientName: string;
 }
 
-export function ClientKebabMenu({ clientId }: ClientKebabMenuProps) {
+export function ClientKebabMenu({ clientId, clientName }: ClientKebabMenuProps) {
   const [isPending, startTransition] = useTransition();
+
+  function handleDelete() {
+    if (!confirm("Delete this client and all their data?")) return;
+    startTransition(async () => {
+      const error = await deleteClient(clientId);
+      if (error) toast.error(error);
+    });
+  }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-8 w-8" disabled={isPending} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" aria-label={`Actions for ${clientName}`} disabled={isPending} />}
+      >
         {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -34,11 +46,7 @@ export function ClientKebabMenu({ clientId }: ClientKebabMenuProps) {
         <DropdownMenuItem
           className="text-destructive focus:text-destructive flex items-center gap-2"
           disabled={isPending}
-          onClick={() => {
-            if (confirm("Delete this client and all their data?")) {
-              startTransition(async () => { await deleteClient(clientId); });
-            }
-          }}
+          onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4" />
           Delete Client

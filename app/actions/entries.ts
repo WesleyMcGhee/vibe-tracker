@@ -1,32 +1,40 @@
 "use server";
 
+import { parseDate, parseNumber, text } from "@/lib/form-data";
+import { SHIFTS } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
 import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 
-export async function createEntry(payPeriodId: string, clientId: string, formData: FormData) {
-  const dateStr = formData.get("date") as string;
-  const riders = parseInt(formData.get("riders") as string);
-  const shift = formData.get("shift") as string;
-  const extras = parseFloat(formData.get("extras") as string) || 0;
-  const notes = (formData.get("notes") as string) || null;
+function readEntry(formData: FormData) {
+  const date = parseDate(text(formData, "date"));
+  const riders = parseNumber(text(formData, "riders"));
+  const shift = SHIFTS.find((option) => option === text(formData, "shift"));
+  const extras = parseNumber(text(formData, "extras") || "0");
 
-  if (!dateStr || isNaN(riders) || !shift) throw new Error("Invalid entry data");
+  if (!date) return { error: "Enter a valid date." };
+  if (riders === null || !Number.isInteger(riders) || riders < 1) return { error: "Choose the number of riders." };
+  if (!shift) return { error: "Choose a shift." };
+  if (extras === null || extras < 0) return { error: "Enter the extras as an amount, such as 2.50." };
+  return { fields: { date, riders, shift, extras, notes: text(formData, "notes") || null } };
+}
 
-  const [_, error] = await tryCatch(prisma.entry.create({
-    data: {
-      payPeriodId,
-      date: new Date(dateStr),
-      riders,
-      shift,
-      extras,
-      notes,
-    },
-  }));
-
-  if (error) return "error creating entry";
-
+function revalidate(clientId: string, payPeriodId: string) {
   revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
+}
+
+export async function createEntry(
+  payPeriodId: string,
+  clientId: string,
+  formData: FormData
+): Promise<string | undefined> {
+  const input = readEntry(formData);
+  if ("error" in input) return input.error;
+
+  const [_, error] = await tryCatch(prisma.entry.create({ data: { payPeriodId, ...input.fields } }));
+  if (error) return "Could not add the entry.";
+
+  revalidate(clientId, payPeriodId);
 }
 
 export async function updateEntry(
@@ -34,31 +42,23 @@ export async function updateEntry(
   payPeriodId: string,
   clientId: string,
   formData: FormData
-) {
-  const dateStr = formData.get("date") as string;
-  const riders = parseInt(formData.get("riders") as string);
-  const shift = formData.get("shift") as string;
-  const extras = parseFloat(formData.get("extras") as string) || 0;
-  const notes = (formData.get("notes") as string) || null;
+): Promise<string | undefined> {
+  const input = readEntry(formData);
+  if ("error" in input) return input.error;
 
-  const [_, error] = await tryCatch(prisma.entry.update({
-    where: { id },
-    data: {
-      date: new Date(dateStr),
-      riders,
-      shift,
-      extras,
-      notes,
-    },
-  }));
+  const [_, error] = await tryCatch(prisma.entry.update({ where: { id }, data: input.fields }));
+  if (error) return "Could not update the entry.";
 
-  if (error) return "error updating entry";
-
-  revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
+  revalidate(clientId, payPeriodId);
 }
 
-export async function deleteEntry(id: string, payPeriodId: string, clientId: string) {
+export async function deleteEntry(
+  id: string,
+  payPeriodId: string,
+  clientId: string
+): Promise<string | undefined> {
   const [_, error] = await tryCatch(prisma.entry.delete({ where: { id } }));
-  if (error) return "error deleting entry";
-  revalidatePath(`/clients/${clientId}/pay-periods/${payPeriodId}`);
+  if (error) return "Could not delete the entry.";
+
+  revalidate(clientId, payPeriodId);
 }

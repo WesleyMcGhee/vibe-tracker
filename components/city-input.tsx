@@ -46,6 +46,7 @@ export function CityInput({ id, name, defaultValue = "", onPickState }: CityInpu
         signal: controller.signal,
       });
       if (response.ok) found = (await response.json()) as CityMatch[];
+    // eslint-disable-next-line no-restricted-syntax -- every keystroke aborts the last request, so this is not a failure.
     } catch {
       // Suggestions are optional. The typed city still saves.
     }

@@ -1,22 +1,27 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type FormEvent, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createFuelEntry } from "@/app/actions/fuel";
+import { localToday } from "@/lib/format";
 import { Loader2, Plus } from "lucide-react";
 
 export function AddFuelDialog() {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     startTransition(async () => {
-      await createFuelEntry(formData);
-      setOpen(false);
+      const error = await createFuelEntry(formData);
+      if (error) toast.error(error);
+      else setOpen(false);
     });
   }
 
@@ -30,7 +35,7 @@ export function AddFuelDialog() {
         <DialogHeader>
           <DialogTitle>Add Fuel Entry</DialogTitle>
         </DialogHeader>
-        <form action={handleSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-1.5">
             <Label htmlFor="date">Date</Label>
             <Input
@@ -38,7 +43,7 @@ export function AddFuelDialog() {
               name="date"
               type="date"
               required
-              defaultValue={new Date().toISOString().split("T")[0]}
+              defaultValue={localToday()}
             />
           </div>
 
@@ -48,7 +53,7 @@ export function AddFuelDialog() {
               id="gallons"
               name="gallons"
               type="number"
-              min="0"
+              min="0.001"
               step="0.001"
               required
               placeholder="12.5"

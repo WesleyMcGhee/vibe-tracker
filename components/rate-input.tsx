@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Label } from "@/components/ui/label";
+import { formatMoney } from "@/lib/money";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -36,7 +37,7 @@ export function RateInput({ value, onChange }: { value: string; onChange: (value
         <SelectContent>
           {RATE_OPTIONS.map((r) => (
             <SelectItem key={r} value={r.toString()}>
-              ${r.toFixed(2)} / rider
+              {formatMoney(r)} / rider
             </SelectItem>
           ))}
           <SelectItem value={CUSTOM}>Custom...</SelectItem>

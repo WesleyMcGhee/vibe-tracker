@@ -1,4 +1,5 @@
 import type { Prisma } from "./generated/prisma/client";
+import { normalize } from "./normalize";
 
 export const LOAD_STATUSES = ["open", "assigned", "completed", "canceled"] as const;
 
@@ -89,26 +90,23 @@ interface SearchedLoad {
   destinationState: string;
 }
 
-const lowerAscii = (text: string) => text.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-
 /**
  * Runs in JavaScript because Prisma's `contains` leaves `%` and `_` as wildcards
  * on SQLite and offers no way to escape them.
  */
 export function matchesSearch(load: SearchedLoad, q: string) {
-  const needle = lowerAscii(q);
-  const contains = (text: string, part: string) => lowerAscii(text).includes(part);
-  const cityState = /^(.+?)\s*,\s*([a-z]{2})$/.exec(needle);
-  const places = [
-    [load.originCity, load.originState],
-    [load.destinationCity, load.destinationState],
-  ];
+  if (load.loadReference.toLowerCase().includes(q.toLowerCase())) return true;
+
+  const place = normalize(q);
+  if (!place) return false;
+  const cityState = /^(.+?)\s*,\s*([a-z]{2})$/.exec(place);
+  const matchesPlace = (city: string, state: string) => {
+    const name = normalize(city);
+    if (name.includes(place)) return true;
+    return cityState !== null && name.includes(cityState[1]) && state.toLowerCase() === cityState[2];
+  };
   return (
-    contains(load.loadReference, needle) ||
-    places.some(
-      ([city, state]) =>
-        contains(city, needle) ||
-        (cityState !== null && contains(city, cityState[1]) && lowerAscii(state) === cityState[2])
-    )
+    matchesPlace(load.originCity, load.originState) ||
+    matchesPlace(load.destinationCity, load.destinationState)
   );
 }

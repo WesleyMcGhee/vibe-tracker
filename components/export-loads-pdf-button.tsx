@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { FileDown, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { PdfButton } from "@/components/pdf-button";
 
 /** Every string arrives already formatted for print. */
-export interface LoadsPdfProps {
+interface LoadsPdfProps {
   fileName: string;
   businessName: string;
   /** Address, phone and email. Empty ones are skipped. */
@@ -83,22 +80,5 @@ async function savePdf(pdf: LoadsPdfProps) {
 }
 
 export function ExportLoadsPdfButton(props: LoadsPdfProps) {
-  const [isExporting, setIsExporting] = useState(false);
-
-  async function handleExport() {
-    setIsExporting(true);
-    try {
-      await savePdf(props);
-    } catch {
-      toast.error("Could not export the PDF. Please try again.");
-    }
-    setIsExporting(false);
-  }
-
-  return (
-    <Button variant="outline" onClick={() => void handleExport()} disabled={isExporting || props.rows.length === 0}>
-      {isExporting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <FileDown className="h-4 w-4 mr-1" />}
-      {isExporting ? "Exporting..." : "Export PDF"}
-    </Button>
-  );
+  return <PdfButton onExport={() => savePdf(props)} disabled={props.rows.length === 0} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { type FormEvent, useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,9 @@ export function ClientSettingsForm({ id, initialName, initialRate }: ClientSetti
   const [isPending, startTransition] = useTransition();
   const [isDeleting, startDelete] = useTransition();
 
-  function handleSave(formData: FormData) {
+  function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData();
     formData.set("name", name);
     formData.set("rate", rate);
     startTransition(async () => {
@@ -50,7 +52,7 @@ export function ClientSettingsForm({ id, initialName, initialRate }: ClientSetti
           <CardTitle className="text-base">Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="name">Client Name</Label>
               <Input
