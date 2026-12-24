@@ -13,3 +13,14 @@ export function formatCents(cents: number) {
   const fraction = String(cents % 100).padStart(2, "0");
   return `$${Math.floor(cents / 100).toLocaleString("en-US")}.${fraction}`;
 }
+
+const dollars = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  trailingZeroDisplay: "stripIfInteger",
+});
+
+/** For amounts stored as dollars: `$20`, `$12.30`. Lumber pay is stored in cents and uses `formatCents`. */
+export function formatMoney(amount: number) {
+  return dollars.format(amount);
+}

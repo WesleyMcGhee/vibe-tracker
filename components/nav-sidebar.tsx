@@ -15,25 +15,21 @@ const links = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function NavSidebar() {
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
 
-  function isActive(href: string) {
-    return href === "/" ? pathname === "/" : pathname.startsWith(href);
-  }
-
-  function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-    return (
-      <nav className="flex-1 p-3 space-y-0.5">
-        {links.map(({ href, label, icon: Icon }) => (
+  return (
+    <nav className="flex-1 p-3 space-y-0.5">
+      {links.map(({ href, label, icon: Icon }) => {
+        const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        return (
           <Link
             key={href}
             href={href}
             onClick={onNavigate}
             className={cn(
               "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-              isActive(href)
+              isActive
                 ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium"
                 : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             )}
@@ -41,10 +37,14 @@ export function NavSidebar() {
             <Icon className="h-4 w-4 shrink-0" />
             {label}
           </Link>
-        ))}
-      </nav>
-    );
-  }
+        );
+      })}
+    </nav>
+  );
+}
+
+export function NavSidebar() {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -64,7 +64,14 @@ export function NavSidebar() {
       {/* Mobile drawer */}
       {open && (
         <div className="md:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          {/* Hidden from keyboards and screen readers, which use the Close button. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/40"
+          />
           <aside className="absolute inset-y-0 left-0 w-64 bg-sidebar flex flex-col shadow-xl">
             <div className="h-14 flex items-center justify-between px-5 border-b">
               <span className="font-semibold text-sm tracking-tight">Invoice Creator</span>

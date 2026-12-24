@@ -3,6 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CreateClientDialog } from "@/components/create-client-dialog";
 import { ClientKebabMenu } from "@/components/client-kebab-menu";
+import { periodTotals } from "@/lib/invoice";
+import { formatMoney } from "@/lib/money";
 import Link from "next/link";
 
 export default async function ClientsPage() {
@@ -33,9 +35,7 @@ export default async function ClientsPage() {
       <div className="grid gap-3">
         {clients.map((client) => {
           const activePeriods = client.payPeriods.filter((p) => p.status === "active");
-          const totalRevenue = client.payPeriods.reduce((sum, p) => {
-            return sum + p.entries.reduce((s, e) => s + e.riders * client.rate + e.extras, 0);
-          }, 0);
+          const entries = client.payPeriods.flatMap((p) => p.entries);
 
           return (
             <Card key={client.id} className="hover:shadow-sm transition-shadow">
@@ -49,13 +49,13 @@ export default async function ClientsPage() {
                     </div>
                     <div className="min-w-0">
                       <p className="font-medium truncate">{client.name}</p>
-                      <p className="text-xs text-muted-foreground">${client.rate}/rider</p>
+                      <p className="text-xs text-muted-foreground">{formatMoney(client.rate)}/rider</p>
                     </div>
                   </div>
                 </Link>
                 <div className="flex items-center gap-2 sm:gap-4 shrink-0">
                   <div className="text-right hidden sm:block">
-                    <p className="text-sm font-semibold">${totalRevenue.toLocaleString()}</p>
+                    <p className="text-sm font-semibold">{formatMoney(periodTotals(entries, client.rate).total)}</p>
                     <p className="text-xs text-muted-foreground">total revenue</p>
                   </div>
                   {activePeriods.length > 0 && (
@@ -63,7 +63,7 @@ export default async function ClientsPage() {
                       {activePeriods.length} active
                     </Badge>
                   )}
-                  <ClientKebabMenu clientId={client.id} />
+                  <ClientKebabMenu clientId={client.id} clientName={client.name} />
                 </div>
               </CardContent>
             </Card>

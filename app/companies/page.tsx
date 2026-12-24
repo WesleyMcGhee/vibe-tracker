@@ -9,9 +9,6 @@ import { LumberPayPeriodDialog } from "@/components/lumber-pay-period-dialog";
 import { LumberPayPeriodStatusButton } from "@/components/lumber-pay-period-status-button";
 import type { CompanyType } from "@/app/actions/companies";
 
-// Render per request, so builds never query these tables.
-export const dynamic = "force-dynamic";
-
 interface Company {
   id: string;
   name: string;

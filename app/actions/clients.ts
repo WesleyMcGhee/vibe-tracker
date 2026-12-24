@@ -1,40 +1,46 @@
 "use server";
 
+import { parseNumber, text } from "@/lib/form-data";
 import { prisma } from "@/lib/prisma";
 import tryCatch from "@/lib/utils/tryCatch";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-export async function createClient(formData: FormData) {
-  const name = formData.get("name") as string;
-  const rate = parseFloat(formData.get("rate") as string);
+function readClient(formData: FormData) {
+  const name = text(formData, "name");
+  const rate = parseNumber(text(formData, "rate"));
 
-  if (!name || isNaN(rate)) throw new Error("Invalid client data");
+  if (!name) return { error: "Enter a client name." };
+  if (rate === null || rate < 0) return { error: "Enter the rate per rider as an amount, such as 7.25." };
+  return { fields: { name, rate } };
+}
 
-  const [client, error] = await tryCatch(prisma.client.create({ data: { name, rate } }));
-  
-  if (error) return "error creating client"
+export async function createClient(formData: FormData): Promise<string | undefined> {
+  const input = readClient(formData);
+  if ("error" in input) return input.error;
+
+  const [client, error] = await tryCatch(prisma.client.create({ data: input.fields }));
+  if (error) return "Could not create the client.";
 
   revalidatePath("/clients");
   redirect(`/clients/${client.id}`);
 }
 
-export async function updateClient(id: string, formData: FormData) {
-  const name = formData.get("name") as string;
-  const rate = parseFloat(formData.get("rate") as string);
+export async function updateClient(id: string, formData: FormData): Promise<string | undefined> {
+  const input = readClient(formData);
+  if ("error" in input) return input.error;
 
-  if (!name || isNaN(rate)) throw new Error("Invalid client data");
-
-  const [_, error] = await tryCatch(prisma.client.update({ where: { id }, data: { name, rate } }));
-  if (error) return "error updating client"
+  const [_, error] = await tryCatch(prisma.client.update({ where: { id }, data: input.fields }));
+  if (error) return "Could not update the client.";
 
   revalidatePath(`/clients/${id}`);
   revalidatePath("/clients");
 }
 
-export async function deleteClient(id: string) {
-  const [_, error] = await tryCatch(prisma.client.delete({ where: { id } }))
-  if (error) return "error deleting client"
+export async function deleteClient(id: string): Promise<string | undefined> {
+  const [_, error] = await tryCatch(prisma.client.delete({ where: { id } }));
+  if (error) return "Could not delete the client.";
+
   revalidatePath("/clients");
   redirect("/clients");
 }

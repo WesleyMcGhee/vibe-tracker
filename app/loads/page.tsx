@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { formatDate, formatDateRange } from "@/lib/format";
-import { getSettings } from "@/app/actions/settings";
+import { deleteLoad } from "@/app/actions/loads";
+import { formatDate, formatDateRange, isoDate } from "@/lib/format";
+import { getSettings } from "@/lib/settings";
 import {
   hasLoadFilters,
   LOAD_STATUS_LABELS,
@@ -14,13 +15,10 @@ import {
 import { formatCents } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { DeleteLoadButton } from "@/components/delete-load-button";
+import { DeleteButton } from "@/components/delete-button";
 import { ExportLoadsPdfButton } from "@/components/export-loads-pdf-button";
 import { LoadFilterBar } from "@/components/load-filters";
 import { type CompanyOption, LoadDialog, type PayPeriodOption } from "@/components/load-dialog";
-
-// Render per request, so builds never query these tables.
-export const dynamic = "force-dynamic";
 
 function statusLabel(value: string) {
   const status = parseLoadStatus(value);
@@ -96,14 +94,18 @@ export default async function LoadsPage({ searchParams }: { searchParams: Promis
               originState: load.originState,
               destinationCity: load.destinationCity,
               destinationState: load.destinationState,
-              shipDate: load.shipDate.toISOString().slice(0, 10),
+              shipDate: isoDate(load.shipDate),
               status: load.status,
               payCents: load.payCents,
               lumberPayPeriodId: load.lumberPayPeriodId,
               notes: load.notes,
             }}
           />
-          <DeleteLoadButton id={load.id} loadReference={load.loadReference} />
+          <DeleteButton
+            name={`load ${load.loadReference}`}
+            description="This removes the pay record and cannot be undone."
+            action={deleteLoad.bind(null, load.id)}
+          />
         </div>
       ),
     };
@@ -123,7 +125,6 @@ export default async function LoadsPage({ searchParams }: { searchParams: Promis
       filters.status && `Status: ${LOAD_STATUS_LABELS[filters.status]}`,
       filters.q && `Search: ${filters.q}`,
     ].filter((line) => line !== "");
-    const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
     return {
       fileName: `lumber-loads_${isoDate(startDate)}_${isoDate(endDate)}.pdf`,

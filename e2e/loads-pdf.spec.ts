@@ -1,60 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { pickOption, uniqueName } from "./helpers";
-
-interface LoadInput {
-  reference: string;
-  pay: string;
-  lumber: string;
-  period: string;
-  shipDate: string;
-  /** Set when an earlier load already created the company. */
-  lumberExists?: boolean;
-  hauler?: string;
-  haulerExists?: boolean;
-  status?: string;
-  origin?: [city: string, state: string];
-}
-
-async function addLoad(page: Page, load: LoadInput) {
-  await page.getByRole("button", { name: "Add Load" }).click();
-  const dialog = page.getByRole("dialog");
-  const select = (name: string, option: string) =>
-    pickOption(page, dialog.getByRole("combobox", { name, exact: true }), option);
-  const company = async (name: "Lumber" | "Hauling", value: string, exists?: boolean) => {
-    if (exists) return select(`${name} Company`, value);
-    await select(`${name} Company`, "Add new company");
-    await dialog.getByLabel(`New ${name} Company Name`).fill(value);
-  };
-  const [city, state] = load.origin ?? ["Bloomfield", "MO"];
-
-  await dialog.getByLabel("Load Reference").fill(load.reference);
-  await company("Lumber", load.lumber, load.lumberExists);
-  await dialog.getByLabel("Origin City").fill(city);
-  await select("Origin State", state);
-  await dialog.getByLabel("Destination City").fill("Neosho");
-  await select("Destination State", "MO");
-  await dialog.getByLabel("Ship Date").fill(load.shipDate);
-  await dialog.getByLabel("Pay", { exact: true }).fill(load.pay);
-  if (load.status) await select("Status", load.status);
-  if (load.hauler) await company("Hauling", load.hauler, load.haulerExists);
-  await select("Pay Period", load.period);
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole("row").filter({ hasText: load.reference })).toBeVisible();
-}
-
-/** Each test needs its own dates, because two periods cannot share them. */
-async function createPeriod(page: Page, start: string, end: string, label = "") {
-  await page.goto("/companies");
-  await page.getByRole("button", { name: "New Pay Period" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Start Date").fill(start);
-  await dialog.getByLabel("End Date").fill(end);
-  if (label) await dialog.getByLabel("Label").fill(label);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden();
-}
+import { addLoad, createLumberPeriod, exportPdf, pickOption, uniqueName } from "./helpers";
 
 function filterBy(page: Page, name: string, option: string) {
   return pickOption(page, page.getByRole("combobox", { name, exact: true }), option);
@@ -62,22 +7,14 @@ function filterBy(page: Page, name: string, option: string) {
 
 const exportButton = (page: Page) => page.getByRole("button", { name: "Export PDF" });
 
-/** jsPDF writes text as uncompressed WinAnsi strings, so the file can be searched. */
-async function exportPdf(page: Page) {
-  const downloading = page.waitForEvent("download");
-  await exportButton(page).click();
-  const download = await downloading;
-  return { fileName: download.suggestedFilename(), text: readFileSync(await download.path(), "latin1") };
-}
-
 /** Short, so no table cell wraps and splits the text being searched for. */
 const shortTag = () => Date.now().toString(36);
 
 test("offers the PDF only when a real pay period is chosen", async ({ page }) => {
   const period = uniqueName("Empty period");
-  await createPeriod(page, "2041-01-01", "2041-01-14", period);
+  await createLumberPeriod(page, "2041-01-01", "2041-01-14", period);
   const other = uniqueName("Other period");
-  await createPeriod(page, "2041-02-01", "2041-02-14", other);
+  await createLumberPeriod(page, "2041-02-01", "2041-02-14", other);
 
   // The filter bar only shows once there is a load.
   await page.goto("/loads");
@@ -107,7 +44,7 @@ test("exports a period's loads and total, leaving out canceled ones", async ({ p
   await page.goto("/settings");
   const businessName = await page.getByLabel("Business Name").inputValue();
   // No label, so it defaults to the date range and its en dash.
-  await createPeriod(page, "2041-03-01", "2041-03-14");
+  await createLumberPeriod(page, "2041-03-01", "2041-03-14");
   const period = "Mar 1, 2041 – Mar 14, 2041";
   const tag = shortTag();
   const [later, earlier, canceled] = [`L${tag}`, `E${tag}`, `X${tag}`];
@@ -159,7 +96,7 @@ test("exports a period's loads and total, leaving out canceled ones", async ({ p
 
 test("names the filters that are on and totals only the matching loads", async ({ page }) => {
   const period = uniqueName("Haul period");
-  await createPeriod(page, "2041-04-01", "2041-04-14", period);
+  await createLumberPeriod(page, "2041-04-01", "2041-04-14", period);
   const tag = shortTag();
   const [mine, theirs] = [`M${tag}`, `T${tag}`];
   const lumber = uniqueName("Mill");

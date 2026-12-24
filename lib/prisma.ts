@@ -1,10 +1,9 @@
 import { PrismaClient } from "./generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-import path from "path";
 
 function createPrismaClient() {
-  const url =
-    process.env.DATABASE_URL ?? `file:${path.resolve(process.cwd(), "prisma/dev.db")}`;
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set. Add it to .env.");
   const authToken = process.env.DATABASE_AUTH_TOKEN;
   const adapter = new PrismaLibSql({ url, authToken });
   return new PrismaClient({ adapter });

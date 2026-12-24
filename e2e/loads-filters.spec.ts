@@ -1,65 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pickOption, uniqueName } from "./helpers";
-
-interface LoadInput {
-  reference: string;
-  pay: string;
-  lumber: string;
-  /** Set when an earlier load already created the lumber company. */
-  lumberExists?: boolean;
-  hauler?: string;
-  status?: string;
-  period?: string;
-  destination?: string;
-}
+import { addLoad, createLumberPeriod, pickOption, row, uniqueName } from "./helpers";
+import { matchesSearch } from "../lib/loads";
 
 function choose(page: Page, name: string, option: string) {
   return pickOption(page, page.getByRole("combobox", { name, exact: true }), option);
-}
-
-async function addLoad(page: Page, load: LoadInput) {
-  await page.getByRole("button", { name: "Add Load" }).click();
-  const dialog = page.getByRole("dialog");
-  const select = (name: string, option: string) =>
-    pickOption(page, dialog.getByRole("combobox", { name, exact: true }), option);
-  await dialog.getByLabel("Load Reference").fill(load.reference);
-  if (load.lumberExists) {
-    await select("Lumber Company", load.lumber);
-  } else {
-    await select("Lumber Company", "Add new company");
-    await dialog.getByLabel("New Lumber Company Name").fill(load.lumber);
-  }
-  await dialog.getByLabel("Origin City").fill("Bloomfield");
-  await select("Origin State", "MO");
-  await dialog.getByLabel("Destination City").fill(load.destination ?? "Neosho");
-  await select("Destination State", "MO");
-  await dialog.getByLabel("Pay", { exact: true }).fill(load.pay);
-  if (load.status) await select("Status", load.status);
-  if (load.hauler) {
-    await select("Hauling Company", "Add new company");
-    await dialog.getByLabel("New Hauling Company Name").fill(load.hauler);
-  }
-  if (load.period) await select("Pay Period", load.period);
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toBeHidden();
-  await expect(row(page, load.reference)).toBeVisible();
-}
-
-async function createPeriod(page: Page) {
-  const label = uniqueName("Period");
-  await page.goto("/companies");
-  await page.getByRole("button", { name: "New Pay Period" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Start Date").fill("2032-01-01");
-  await dialog.getByLabel("End Date").fill("2032-01-14");
-  await dialog.getByLabel("Label").fill(label);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden();
-  return label;
-}
-
-function row(page: Page, reference: string) {
-  return page.getByRole("row").filter({ hasText: reference });
 }
 
 function search(page: Page) {
@@ -83,7 +27,8 @@ async function expectList(
 }
 
 test("each filter narrows the rows and totals, combines, survives a reload and clears", async ({ page }) => {
-  const period = await createPeriod(page);
+  const period = uniqueName("Period");
+  await createLumberPeriod(page, "2032-01-01", "2032-01-14", period);
   const tag = uniqueName("Filter");
   const mill = uniqueName("Mill");
   const otherMill = uniqueName("Mill");
@@ -222,4 +167,20 @@ test("leaving the page while a search is waiting does not pull you back", async 
   // Give a late search time to fire and navigate.
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL(/\/companies$/);
+});
+
+test("the search finds cities the way the city suggestions do", () => {
+  const load = {
+    loadReference: "LD.42",
+    originCity: "Cañon City",
+    originState: "CO",
+    destinationCity: "St. Louis",
+    destinationState: "MO",
+  };
+  for (const q of ["canon city", "Cañon", "st louis", "ST. LOUIS", "st louis, mo", "canon city, CO", "ld.42", ""]) {
+    expect(matchesSearch(load, q), q).toBe(true);
+  }
+  for (const q of ["st louis, co", "denver", "ld42", ","]) expect(matchesSearch(load, q), q).toBe(false);
+  // Nothing is left of a lone period once cities ignore it, so it must not match every city.
+  expect(matchesSearch({ ...load, loadReference: "42" }, ".")).toBe(false);
 });

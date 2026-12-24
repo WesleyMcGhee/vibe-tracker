@@ -5,15 +5,22 @@ import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { deleteLoad } from "@/app/actions/loads";
 
-export function DeleteLoadButton({ id, loadReference }: { id: string; loadReference: string }) {
+interface DeleteButtonProps {
+  /** What is deleted, as in "Delete {name}?". */
+  name: string;
+  description: string;
+  /** A server action with its ids already bound. */
+  action: () => Promise<string | undefined>;
+}
+
+export function DeleteButton({ name, description, action }: DeleteButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   function handleDelete() {
     startTransition(async () => {
-      const error = await deleteLoad(id);
+      const error = await action();
       if (error) toast.error(error);
       else setOpen(false);
     });
@@ -21,18 +28,14 @@ export function DeleteLoadButton({ id, loadReference }: { id: string; loadRefere
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={`Delete load ${loadReference}`} />}
-      >
+      <DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Delete ${name}`} />}>
         <Trash2 className="h-3.5 w-3.5" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Delete load {loadReference}?</DialogTitle>
+          <DialogTitle>Delete {name}?</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          This removes the pay record and cannot be undone.
-        </p>
+        <p className="text-sm text-muted-foreground">{description}</p>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel

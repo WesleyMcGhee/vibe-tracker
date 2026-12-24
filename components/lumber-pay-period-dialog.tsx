@@ -13,7 +13,6 @@ export function LumberPayPeriodDialog() {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  // `onSubmit` instead of `action`, which would clear the fields after a failure.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);

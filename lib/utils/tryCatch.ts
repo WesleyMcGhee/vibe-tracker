@@ -1,12 +1,11 @@
-type AsyncReturn <R, E> = [R, null] | [null, E];
+type AsyncReturn<R> = [R, null] | [null, Error];
 
-export default async function tryCatch <R, E = Error>(
-  fn: Promise<R>
-): Promise<AsyncReturn<R, E>> {
+/** Logs the failure, because callers only show the user a short message. */
+export default async function tryCatch<R>(promise: Promise<R>): Promise<AsyncReturn<R>> {
   try {
-    const data: R = await fn;
-    return [data, null];
+    return [await promise, null];
   } catch (error) {
-    return [null, error as E]
+    console.error(error);
+    return [null, error instanceof Error ? error : new Error(String(error))];
   }
 }

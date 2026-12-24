@@ -1,66 +1,14 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { pickOption, uniqueName } from "./helpers";
+import { addLoad, createLumberPeriod, fillLoad, pickOption, row, uniqueName } from "./helpers";
 import { formatCents, parseCents } from "../lib/money";
-
-interface LoadInput {
-  reference: string;
-  pay: string;
-  /** Name of a company to create along with the load. */
-  lumber: string;
-  hauler?: string;
-  status?: string;
-  period?: string;
-}
 
 function select(page: Page, scope: Locator, name: string, option: string) {
   return pickOption(page, scope.getByRole("combobox", { name, exact: true }), option);
 }
 
-async function fillLoad(page: Page, load: LoadInput) {
-  await page.getByRole("button", { name: "Add Load" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Load Reference").fill(load.reference);
-  await select(page, dialog, "Lumber Company", "Add new company");
-  await dialog.getByLabel("New Lumber Company Name").fill(load.lumber);
-  await dialog.getByLabel("Origin City").fill("Bloomfield");
-  await select(page, dialog, "Origin State", "MO");
-  await dialog.getByLabel("Destination City").fill("Neosho");
-  await select(page, dialog, "Destination State", "MO");
-  await dialog.getByLabel("Pay", { exact: true }).fill(load.pay);
-  if (load.status) await select(page, dialog, "Status", load.status);
-  if (load.hauler) {
-    await select(page, dialog, "Hauling Company", "Add new company");
-    await dialog.getByLabel("New Hauling Company Name").fill(load.hauler);
-  }
-  if (load.period) await select(page, dialog, "Pay Period", load.period);
-  return dialog;
-}
-
 async function save(dialog: Locator) {
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-}
-
-async function addLoad(page: Page, load: LoadInput) {
-  await save(await fillLoad(page, load));
-  await expect(row(page, load.reference)).toBeVisible();
-}
-
-function row(page: Page, reference: string) {
-  return page.getByRole("row").filter({ hasText: reference });
-}
-
-async function createPeriod(page: Page, start: string, end: string) {
-  const label = uniqueName("Period");
-  await page.goto("/companies");
-  await page.getByRole("button", { name: "New Pay Period" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Start Date").fill(start);
-  await dialog.getByLabel("End Date").fill(end);
-  await dialog.getByLabel("Label").fill(label);
-  await dialog.getByRole("button", { name: "Create" }).click();
-  await expect(dialog).toBeHidden();
-  return label;
 }
 
 async function cardText(page: Page, name: string) {
@@ -97,7 +45,8 @@ async function expectChange(
 }
 
 test("totals stay exact through add, edit, cancel and delete", async ({ page }) => {
-  const period = await createPeriod(page, "2031-01-01", "2031-01-14");
+  const period = uniqueName("Period");
+  await createLumberPeriod(page, "2031-01-01", "2031-01-14", period);
   const inPeriod = uniqueName("Ten");
   const variable = uniqueName("Twenty");
   await page.goto("/loads");

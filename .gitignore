@@ -44,3 +44,7 @@ next-env.d.ts
 
 # e2e test database and results
 /e2e/.tmp/
+
+# databases hold real client data; never commit one
+*.db
+*.db-*

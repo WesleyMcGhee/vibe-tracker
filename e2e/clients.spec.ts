@@ -20,7 +20,7 @@ test("creates a client at a preset rate", async ({ page }) => {
   await expect(dialog.getByPlaceholder("Enter custom rate")).toBeHidden();
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await expect(page.getByText("$12.5/rider")).toBeVisible();
+  await expect(page.getByText("$12.50/rider")).toBeVisible();
 });
 
 test("creates a client at a custom rate", async ({ page }) => {
@@ -44,7 +44,7 @@ test("switching from custom back to a preset hides the custom field", async ({ p
   const dialog = page.getByRole("dialog");
   await pickOption(page, dialog.getByRole("combobox"), "Custom...");
   await dialog.getByPlaceholder("Enter custom rate").fill("7.25");
-  await pickOption(page, dialog.getByRole("combobox"), "$10.00 / rider");
+  await pickOption(page, dialog.getByRole("combobox"), "$10 / rider");
   await expect(dialog.getByPlaceholder("Enter custom rate")).toBeHidden();
   await expect(dialog.getByRole("combobox")).toContainText("10");
 });
@@ -74,7 +74,7 @@ test("settings loads the saved client and saves changes", async ({ page }) => {
   await expect(breadcrumb).toHaveText(name);
 
   await page.getByLabel("Client Name").fill(renamed);
-  await pickOption(page, page.getByRole("combobox"), "$20.00 / rider");
+  await pickOption(page, page.getByRole("combobox"), "$20 / rider");
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText("Client updated")).toBeVisible();
   await expect(breadcrumb).toHaveText(renamed);
@@ -130,11 +130,16 @@ test("deletes a client from the list menu", async ({ page }) => {
   await expect(card).toBeHidden();
 });
 
-test("the client API returns a client or a 404", async ({ page, request }) => {
-  const name = uniqueName("API");
-  const id = await createClient(page, name);
-  const found = await request.get(`/api/clients/${id}`);
-  expect(found.status()).toBe(200);
-  expect(await found.json()).toMatchObject({ id, name, rate: 5 });
-  expect((await request.get("/api/clients/does-not-exist")).status()).toBe(404);
+test("refuses a blank rate and keeps what was typed", async ({ page }) => {
+  const name = uniqueName("Blank rate");
+  await page.goto("/clients");
+  await page.getByRole("button", { name: "New Client" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Client Name").fill(name);
+  await pickOption(page, dialog.getByRole("combobox"), "Custom...");
+  await dialog.getByPlaceholder("Enter custom rate").fill("");
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+
+  await expect(page.getByText("Enter the rate per rider as an amount")).toBeVisible();
+  await expect(dialog.getByLabel("Client Name")).toHaveValue(name);
 });

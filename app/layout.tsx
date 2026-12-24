@@ -4,6 +4,9 @@ import "./globals.css";
 import { NavSidebar } from "@/components/nav-sidebar";
 import { Toaster } from "@/components/ui/sonner";
 
+// Every page reads the database. Without this, Next.js builds some of them once at deploy and never updates them.
+export const dynamic = "force-dynamic";
+
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
