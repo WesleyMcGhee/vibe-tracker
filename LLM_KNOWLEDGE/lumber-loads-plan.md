@@ -67,7 +67,7 @@ Files: `scripts/build-cities.mjs`, generated city data file, `app/api/cities/rou
 
 ### PR 5: Pay period PDF
 Depends on: PR 3.
-- [ ] Export one pay period's loads with a total. Leave the invoice PDF alone.
+- [x] Export one pay period's loads with a total. Leave the invoice PDF alone.
 
 ## Token-efficient workflow
 
