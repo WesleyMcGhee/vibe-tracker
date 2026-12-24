@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Fuel, Building2, Settings, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Fuel, Truck, Building2, Settings, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/fuel", label: "Fuel", icon: Fuel },
+  { href: "/loads", label: "Loads", icon: Truck },
   { href: "/companies", label: "Companies", icon: Building2 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

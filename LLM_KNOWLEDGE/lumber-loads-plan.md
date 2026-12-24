@@ -46,24 +46,24 @@ Files: `prisma/schema.prisma`, one new migration, `lib/format.ts`, `app/actions/
 ### PR 2: Loads and running totals
 Depends on: PR 1.
 Files: `app/actions/loads.ts`, `app/loads/{page,loading}.tsx`, one `load-dialog.tsx` for add and edit, `delete-load-button.tsx`, `components/nav-sidebar.tsx`, `app/companies/page.tsx`, `e2e/loads.spec.ts`.
-- [ ] Loads table, add/edit/delete, inline company creation. City is a plain text field and state is a picker.
-- [ ] Three total cards: pay period, variable, combined with load count.
-- [ ] Load count and total pay per company on `/companies`.
-- [ ] Test: Bloomfield, MO to Neosho, MO appears as one route. Totals are exact for $0.10 + $0.20, change after an edit, and exclude a canceled load. An assigned load without a hauler is rejected.
+- [x] Loads table, add/edit/delete, inline company creation. City is a plain text field and state is a picker.
+- [x] Three total cards: pay period, variable, combined with load count.
+- [x] Load count and total pay per company on `/companies`.
+- [x] Test: Bloomfield, MO to Neosho, MO appears as one route. Totals are exact for $0.10 + $0.20, change after an edit, and exclude a canceled load. An assigned load without a hauler is rejected.
 
 ### PR 3: Filters and search
 Depends on: PR 2. Independent of PR 4.
 Files: `app/loads/page.tsx`, `components/load-filters.tsx`, `e2e/loads-filters.spec.ts`.
-- [ ] Filter by lumber company, hauler, period and status, and search load or city. State lives in the URL.
-- [ ] Cards total the filtered loads.
-- [ ] Test: each filter changes both rows and totals, and survives a reload.
+- [x] Filter by lumber company, hauler, period and status, and search load or city. State lives in the URL.
+- [x] Cards total the filtered loads.
+- [x] Test: each filter changes both rows and totals, and survives a reload.
 
 ### PR 4: City autocomplete
 Depends on: PR 2. Independent of PR 3.
 Files: `scripts/build-cities.mjs`, generated city data file, `app/api/cities/route.ts`, `components/city-input.tsx`, `components/load-dialog.tsx`, `e2e/cities.spec.ts`.
-- [ ] Script turns the Gazetteer file into city and state pairs. The app makes no outside calls.
-- [ ] Suggestions fill city and state. Unlisted towns can still be typed.
-- [ ] Test: "Bloomf" offers Bloomfield, MO, picking it fills both fields, and an unlisted town saves.
+- [x] Script turns the Gazetteer file into city and state pairs. The app makes no outside calls.
+- [x] Suggestions fill city and state. Unlisted towns can still be typed.
+- [x] Test: "Bloomf" offers Bloomfield, MO, picking it fills both fields, and an unlisted town saves.
 
 ### PR 5: Pay period PDF
 Depends on: PR 3.
